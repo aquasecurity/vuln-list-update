@@ -4,8 +4,10 @@ import (
 	"bufio"
 	"bytes"
 	"encoding/xml"
+	"errors"
 	"fmt"
 	"log"
+	"net/http"
 	"net/url"
 	"path"
 	"path/filepath"
@@ -26,6 +28,9 @@ var (
 	concurrency  = 20
 	wait         = 1
 	openeulerDir = "openeuler"
+
+	// maxMissingCvrfs is how many CVRF files of one year may return 404 before the update fails.
+	maxMissingCvrfs = 20
 )
 
 type Config struct {
@@ -87,7 +92,12 @@ func (c Config) update(year string, urls []string) error {
 	// 30 min timeout leaves headroom. A shorter limit reverts the whole run.
 	cvrfXmls, err := utils.FetchConcurrently(urls, concurrency, wait, c.Retry, 30*time.Minute)
 	if err != nil {
-		return xerrors.Errorf("failed to fetch CVRF data from repo.openeuler.org: %w", err)
+		if !onlyFewNotFound(err) {
+			return xerrors.Errorf("failed to fetch CVRF data from repo.openeuler.org: %w", err)
+		}
+		// index.txt sometimes lists advisories whose CVRF file was never published.
+		// Skip them so that a few missing files do not block all other advisories.
+		log.Printf("Skipping openEuler CVRF files listed in index.txt but missing on the server:\n%v", err)
 	}
 
 	var cvrfs []Cvrf
@@ -124,6 +134,29 @@ func (c Config) update(year string, urls []string) error {
 	bar.Finish()
 
 	return nil
+}
+
+// onlyFewNotFound reports whether err consists only of 404 responses
+// and there are at most maxMissingCvrfs of them.
+// More missing files likely mean a broken server rather than a few unpublished advisories.
+func onlyFewNotFound(err error) bool {
+	// FetchConcurrently joins per-URL errors with errors.Join.
+	joined, ok := err.(interface{ Unwrap() []error })
+	if !ok {
+		// A single error (e.g. a timeout) is never a set of missing files.
+		return false
+	}
+	errs := joined.Unwrap()
+	if len(errs) > maxMissingCvrfs {
+		return false
+	}
+	for _, e := range errs {
+		var statusErr *utils.HTTPStatusError
+		if !errors.As(e, &statusErr) || statusErr.StatusCode != http.StatusNotFound {
+			return false
+		}
+	}
+	return true
 }
 
 func (c Config) saveCvrf(dirName string, cvrf Cvrf) error {

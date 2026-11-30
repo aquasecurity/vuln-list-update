@@ -42,6 +42,27 @@ func TestConfig_Update(t *testing.T) {
 			},
 		},
 		{
+			name:  "CVRF file listed in index.txt but missing on the server is skipped",
+			appFs: afero.NewMemMapFs(),
+			xmlFileNames: map[string]string{
+				"/security/data/cvrf/index.txt":                            "testdata/index-missing.txt",
+				"/security/data/cvrf/2021/cvrf-openEuler-SA-2021-1033.xml": "testdata/cvrf-openEuler-SA-2021-1033.xml",
+			},
+			goldenFiles: map[string]string{
+				"/tmp/openeuler/2021/openEuler-SA-2021-1033.json": "testdata/golden/openEuler-SA-2021-1033.json",
+			},
+		},
+		{
+			name:  "too many CVRF files missing on the server",
+			appFs: afero.NewMemMapFs(),
+			xmlFileNames: map[string]string{
+				"/security/data/cvrf/index.txt":                            "testdata/index-too-many-missing.txt",
+				"/security/data/cvrf/2021/cvrf-openEuler-SA-2021-1033.xml": "testdata/cvrf-openEuler-SA-2021-1033.xml",
+			},
+			goldenFiles:      map[string]string{},
+			expectedErrorMsg: "failed to fetch CVRF data from repo.openeuler.org",
+		},
+		{
 			name:  "invalid filesystem write read only path",
 			appFs: afero.NewReadOnlyFs(afero.NewOsFs()),
 			xmlFileNames: map[string]string{

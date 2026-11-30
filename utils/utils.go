@@ -145,9 +145,19 @@ func fetchURL(url string, headers map[string]string) ([]byte, error) {
 		return nil, xerrors.Errorf("HTTP error. url: %s, err: %w", url, errs[0])
 	}
 	if resp.StatusCode != 200 {
-		return nil, xerrors.Errorf("HTTP error. status code: %d, url: %s", resp.StatusCode, url)
+		return nil, &HTTPStatusError{StatusCode: resp.StatusCode, URL: url}
 	}
 	return body, nil
+}
+
+// HTTPStatusError is returned when a server responds with a non-200 status code.
+type HTTPStatusError struct {
+	StatusCode int
+	URL        string
+}
+
+func (e *HTTPStatusError) Error() string {
+	return fmt.Sprintf("HTTP error. status code: %d, url: %s", e.StatusCode, e.URL)
 }
 
 // FetchConcurrently fetches concurrently
