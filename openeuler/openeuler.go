@@ -34,18 +34,20 @@ var (
 )
 
 type Config struct {
-	VulnListDir string
-	URL         string
-	AppFs       afero.Fs
-	Retry       int
+	VulnListDir     string
+	URL             string
+	AppFs           afero.Fs
+	Retry           int
+	MaxMissingCvrfs int
 }
 
 func NewConfig() Config {
 	return Config{
-		VulnListDir: utils.VulnListDir(),
-		URL:         cvrfURL,
-		AppFs:       afero.NewOsFs(),
-		Retry:       retry,
+		VulnListDir:     utils.VulnListDir(),
+		URL:             cvrfURL,
+		AppFs:           afero.NewOsFs(),
+		Retry:           retry,
+		MaxMissingCvrfs: maxMissingCvrfs,
 	}
 }
 
@@ -92,7 +94,7 @@ func (c Config) update(year string, urls []string) error {
 	// 30 min timeout leaves headroom. A shorter limit reverts the whole run.
 	cvrfXmls, err := utils.FetchConcurrently(urls, concurrency, wait, c.Retry, 30*time.Minute)
 	if err != nil {
-		if !onlyFewNotFound(err, len(urls)) {
+		if !onlyFewNotFound(err, len(urls), c.MaxMissingCvrfs) {
 			return xerrors.Errorf("failed to fetch CVRF data from repo.openeuler.org: %w", err)
 		}
 		// index.txt sometimes lists advisories whose CVRF file was never published.
@@ -137,9 +139,9 @@ func (c Config) update(year string, urls []string) error {
 }
 
 // onlyFewNotFound reports whether err consists only of 404 responses,
-// there are at most maxMissingCvrfs of them, and at least one of total files was fetched.
+// there are at most maxMissing of them, and at least one of total files was fetched.
 // More missing files likely mean a broken server rather than a few unpublished advisories.
-func onlyFewNotFound(err error, total int) bool {
+func onlyFewNotFound(err error, total, maxMissing int) bool {
 	// FetchConcurrently joins per-URL errors with errors.Join.
 	joined, ok := err.(interface{ Unwrap() []error })
 	if !ok {
@@ -147,7 +149,7 @@ func onlyFewNotFound(err error, total int) bool {
 		return false
 	}
 	errs := joined.Unwrap()
-	if len(errs) > maxMissingCvrfs || len(errs) >= total {
+	if len(errs) > maxMissing || len(errs) >= total {
 		return false
 	}
 	for _, e := range errs {
