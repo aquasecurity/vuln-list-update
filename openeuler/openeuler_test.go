@@ -21,6 +21,7 @@ func TestConfig_Update(t *testing.T) {
 		name             string
 		appFs            afero.Fs
 		xmlFileNames     map[string]string
+		statusCodes      map[string]int
 		goldenFiles      map[string]string
 		expectedErrorMsg string
 	}{
@@ -60,7 +61,40 @@ func TestConfig_Update(t *testing.T) {
 				"/security/data/cvrf/2021/cvrf-openEuler-SA-2021-1033.xml": "testdata/cvrf-openEuler-SA-2021-1033.xml",
 			},
 			goldenFiles:      map[string]string{},
-			expectedErrorMsg: "failed to fetch CVRF data from repo.openeuler.org",
+			expectedErrorMsg: "failed to fetch CVRF data from repo.openeuler.org: failed to fetch URL: HTTP error. status code: 404",
+		},
+		{
+			name:  "maximum number of CVRF files missing on the server is skipped",
+			appFs: afero.NewMemMapFs(),
+			xmlFileNames: map[string]string{
+				"/security/data/cvrf/index.txt":                            "testdata/index-max-missing.txt",
+				"/security/data/cvrf/2021/cvrf-openEuler-SA-2021-1033.xml": "testdata/cvrf-openEuler-SA-2021-1033.xml",
+			},
+			goldenFiles: map[string]string{
+				"/tmp/openeuler/2021/openEuler-SA-2021-1033.json": "testdata/golden/openEuler-SA-2021-1033.json",
+			},
+		},
+		{
+			name:  "all CVRF files of a year missing on the server",
+			appFs: afero.NewMemMapFs(),
+			xmlFileNames: map[string]string{
+				"/security/data/cvrf/index.txt": "testdata/index-all-missing.txt",
+			},
+			goldenFiles:      map[string]string{},
+			expectedErrorMsg: "failed to fetch CVRF data from repo.openeuler.org: failed to fetch URL: HTTP error. status code: 404",
+		},
+		{
+			name:  "server error is not skipped together with missing CVRF files",
+			appFs: afero.NewMemMapFs(),
+			xmlFileNames: map[string]string{
+				"/security/data/cvrf/index.txt":                            "testdata/index-missing-and-server-error.txt",
+				"/security/data/cvrf/2021/cvrf-openEuler-SA-2021-1033.xml": "testdata/cvrf-openEuler-SA-2021-1033.xml",
+			},
+			statusCodes: map[string]int{
+				"/security/data/cvrf/2021/cvrf-openEuler-SA-2021-9999.xml": http.StatusInternalServerError,
+			},
+			goldenFiles:      map[string]string{},
+			expectedErrorMsg: "status code: 500",
 		},
 		{
 			name:  "invalid filesystem write read only path",
@@ -107,6 +141,10 @@ func TestConfig_Update(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Log("http ready to start...")
 			ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if code, ok := tc.statusCodes[r.URL.Path]; ok {
+					w.WriteHeader(code)
+					return
+				}
 				filePath, ok := tc.xmlFileNames[r.URL.Path]
 				if !ok {
 					http.NotFound(w, r)
