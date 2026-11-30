@@ -2,9 +2,11 @@ package openeuler_test
 
 import (
 	"flag"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/spf13/afero"
@@ -21,6 +23,7 @@ func TestConfig_Update(t *testing.T) {
 		name             string
 		appFs            afero.Fs
 		xmlFileNames     map[string]string
+		index            []string // served as index.txt instead of a file from xmlFileNames
 		statusCodes      map[string]int
 		goldenFiles      map[string]string
 		expectedErrorMsg string
@@ -45,8 +48,19 @@ func TestConfig_Update(t *testing.T) {
 		{
 			name:  "CVRF file listed in index.txt but missing on the server is skipped",
 			appFs: afero.NewMemMapFs(),
+			index: indexWithMissing(1),
 			xmlFileNames: map[string]string{
-				"/security/data/cvrf/index.txt":                            "testdata/index-missing.txt",
+				"/security/data/cvrf/2021/cvrf-openEuler-SA-2021-1033.xml": "testdata/cvrf-openEuler-SA-2021-1033.xml",
+			},
+			goldenFiles: map[string]string{
+				"/tmp/openeuler/2021/openEuler-SA-2021-1033.json": "testdata/golden/openEuler-SA-2021-1033.json",
+			},
+		},
+		{
+			name:  "maximum number of CVRF files missing on the server is skipped",
+			appFs: afero.NewMemMapFs(),
+			index: indexWithMissing(20),
+			xmlFileNames: map[string]string{
 				"/security/data/cvrf/2021/cvrf-openEuler-SA-2021-1033.xml": "testdata/cvrf-openEuler-SA-2021-1033.xml",
 			},
 			goldenFiles: map[string]string{
@@ -56,42 +70,29 @@ func TestConfig_Update(t *testing.T) {
 		{
 			name:  "too many CVRF files missing on the server",
 			appFs: afero.NewMemMapFs(),
+			index: indexWithMissing(21),
 			xmlFileNames: map[string]string{
-				"/security/data/cvrf/index.txt":                            "testdata/index-too-many-missing.txt",
 				"/security/data/cvrf/2021/cvrf-openEuler-SA-2021-1033.xml": "testdata/cvrf-openEuler-SA-2021-1033.xml",
 			},
 			goldenFiles:      map[string]string{},
 			expectedErrorMsg: "failed to fetch CVRF data from repo.openeuler.org: failed to fetch URL: HTTP error. status code: 404",
 		},
 		{
-			name:  "maximum number of CVRF files missing on the server is skipped",
-			appFs: afero.NewMemMapFs(),
-			xmlFileNames: map[string]string{
-				"/security/data/cvrf/index.txt":                            "testdata/index-max-missing.txt",
-				"/security/data/cvrf/2021/cvrf-openEuler-SA-2021-1033.xml": "testdata/cvrf-openEuler-SA-2021-1033.xml",
-			},
-			goldenFiles: map[string]string{
-				"/tmp/openeuler/2021/openEuler-SA-2021-1033.json": "testdata/golden/openEuler-SA-2021-1033.json",
-			},
-		},
-		{
-			name:  "all CVRF files of a year missing on the server",
-			appFs: afero.NewMemMapFs(),
-			xmlFileNames: map[string]string{
-				"/security/data/cvrf/index.txt": "testdata/index-all-missing.txt",
-			},
+			name:             "all CVRF files of a year missing on the server",
+			appFs:            afero.NewMemMapFs(),
+			index:            []string{"2021/cvrf-openEuler-SA-2021-9001.xml"},
 			goldenFiles:      map[string]string{},
 			expectedErrorMsg: "failed to fetch CVRF data from repo.openeuler.org: failed to fetch URL: HTTP error. status code: 404",
 		},
 		{
 			name:  "server error is not skipped together with missing CVRF files",
 			appFs: afero.NewMemMapFs(),
+			index: indexWithMissing(2),
 			xmlFileNames: map[string]string{
-				"/security/data/cvrf/index.txt":                            "testdata/index-missing-and-server-error.txt",
 				"/security/data/cvrf/2021/cvrf-openEuler-SA-2021-1033.xml": "testdata/cvrf-openEuler-SA-2021-1033.xml",
 			},
 			statusCodes: map[string]int{
-				"/security/data/cvrf/2021/cvrf-openEuler-SA-2021-9999.xml": http.StatusInternalServerError,
+				"/security/data/cvrf/2021/cvrf-openEuler-SA-2021-9002.xml": http.StatusInternalServerError,
 			},
 			goldenFiles:      map[string]string{},
 			expectedErrorMsg: "status code: 500",
@@ -143,6 +144,11 @@ func TestConfig_Update(t *testing.T) {
 			ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				if code, ok := tc.statusCodes[r.URL.Path]; ok {
 					w.WriteHeader(code)
+					return
+				}
+				if tc.index != nil && r.URL.Path == "/security/data/cvrf/index.txt" {
+					_, err := w.Write([]byte(strings.Join(tc.index, "\n")))
+					assert.NoError(t, err, tc.name)
 					return
 				}
 				filePath, ok := tc.xmlFileNames[r.URL.Path]
@@ -206,4 +212,14 @@ func TestConfig_Update(t *testing.T) {
 		})
 	}
 
+}
+
+// indexWithMissing returns index.txt lines for SA-2021-1033, which exists in testdata,
+// followed by n advisories that the test server does not serve.
+func indexWithMissing(n int) []string {
+	lines := []string{"2021/cvrf-openEuler-SA-2021-1033.xml"}
+	for i := 1; i <= n; i++ {
+		lines = append(lines, fmt.Sprintf("2021/cvrf-openEuler-SA-2021-%d.xml", 9000+i))
+	}
+	return lines
 }
