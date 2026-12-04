@@ -11,6 +11,7 @@ import (
 	alpineunfixed "github.com/aquasecurity/vuln-list-update/alpine-unfixed"
 	"github.com/aquasecurity/vuln-list-update/amazon"
 	arch_linux "github.com/aquasecurity/vuln-list-update/arch"
+	azurecsafvex "github.com/aquasecurity/vuln-list-update/azure/csaf"
 	"github.com/aquasecurity/vuln-list-update/bottlerocket"
 	"github.com/aquasecurity/vuln-list-update/chainguard"
 	"github.com/aquasecurity/vuln-list-update/cwe"
@@ -42,7 +43,7 @@ import (
 var (
 	target = flag.String("target", "", "update target (nvd, alpine, alpine-unfixed, redhat, redhat-oval, "+
 		"redhat-csaf-vex, debian, ubuntu, amazon, bottlerocket, oracle-oval, suse-cvrf, suse-csaf, photon, arch-linux, glad, cwe, osvdev, mariner, kevc, wolfi, "+
-		"chainguard, azure, openeuler, echo, echo-osv, minimos, eoldates, rootio)")
+		"chainguard, azure, azure-csaf-vex, openeuler, echo, echo-osv, minimos, eoldates, rootio)")
 	vulnListDir  = flag.String("vuln-list-dir", "", "vuln-list dir")
 	targetUri    = flag.String("target-uri", "", "alternative repository URI (only glad)")
 	targetBranch = flag.String("target-branch", "", "alternative repository branch (only glad)")
@@ -164,6 +165,11 @@ func run() error {
 		src := mariner.NewConfig()
 		if err := src.Update(); err != nil {
 			return xerrors.Errorf("CBL-Mariner Vulnerability Data update error: %w", err)
+		}
+	case "azure-csaf-vex":
+		ac := azurecsafvex.NewConfig()
+		if err := ac.Update(); err != nil {
+			return xerrors.Errorf("Azure Linux CSAF VEX update error: %w", err)
 		}
 	case "kevc":
 		src := kevc.NewConfig()
