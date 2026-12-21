@@ -36,6 +36,8 @@ func Test_Update(t *testing.T) {
 				// no-prefix feed -> seal/noprefix
 				filepath.Join("noprefix", "requests", "CVE-2023-32681.json"),
 				filepath.Join("noprefix", "org.apache.logging.log4j", "log4j-core", "CVE-2025-68161.json"),
+				filepath.Join("noprefix", "log4net", "CVE-2026-40021.json"),
+				filepath.Join("noprefix", "phpseclib", "phpseclib", "CVE-2024-27354.json"),
 			},
 		},
 		{
