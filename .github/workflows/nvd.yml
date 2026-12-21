@@ -41,6 +41,8 @@ jobs:
     - if: always()
       name: NVD
       uses: ./.github/actions/update-source
+      env:
+        NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
       with:
         target: nvd
         client-id: ${{ secrets.SA_GH_VULN_LIST_UPDATE_GH_APP_CLIENT_ID }}
