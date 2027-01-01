@@ -1,0 +1,17 @@
+Files saved by an earlier run.
+-- 2025/msrc_cve-2025-0009.json --
+{
+  "existing": "not in index.txt anymore"
+}
+-- 2026/msrc_cve-2026-0001.json --
+{
+  "existing": "not changed"
+}
+-- 2026/msrc_cve-2026-0002.json --
+{
+  "existing": "changed, Azure Linux 4.0 products removed"
+}
+-- 2026/msrc_cve-2026-0004.json --
+{
+  "existing": "changed shortly before the last run"
+}

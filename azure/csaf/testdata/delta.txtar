@@ -1,0 +1,24 @@
+Files served by the test server on a delta run after 2026-12-01T00:00:00Z.
+With the 6 hour buffer, documents changed after 2026-11-30T18:00:00Z are
+fetched. Documents that must not be fetched are not served, so fetching them
+fails the test. CVE-2026-0007 is not in index.txt, and CVE-2026-0001 and
+CVE-2026-0006 changed before the buffer.
+-- index.txt --
+2026/msrc_cve-2026-0001.json
+2026/msrc_cve-2026-0002.json
+2026/msrc_cve-2026-0004.json
+2026/msrc_cve-2026-0005.json
+2026/msrc_cve-2026-0006.json
+-- changes.csv --
+"2026/msrc_cve-2026-0005.json","2026-12-02T00:00:00Z"
+"2026/msrc_cve-2026-0007.json","2026-12-02T00:00:00Z"
+"2026/msrc_cve-2026-0002.json","2026-12-01T12:00:00Z"
+"2026/msrc_cve-2026-0004.json","2026-11-30T20:00:00Z"
+"2026/msrc_cve-2026-0006.json","2026-11-30T12:00:00Z"
+"2026/msrc_cve-2026-0001.json","2026-11-01T00:00:00Z"
+-- 2026/msrc_cve-2026-0002.json --
+{"document":{"category":"csaf_vex","csaf_version":"2.0","title":"CVE-2026-0002","tracking":{"id":"msrc_CVE-2026-0002","version":"2"}},"product_tree":{"branches":[{"category":"vendor","name":"Microsoft","branches":[{"category":"product_name","name":"Azure Linux","branches":[{"category":"product_version","name":"3.0","product":{"name":"Azure Linux 3.0","product_id":"17084"}}]},{"category":"product_name","name":"azl3 kernel 0:6.6.157.1-1.azl3","product":{"name":"azl3 kernel 0:6.6.157.1-1.azl3","product_id":"4"}}]}],"relationships":[{"category":"default_component_of","full_product_name":{"name":"azl3 kernel 0:6.6.157.1-1.azl3 as a component of Azure Linux 3.0","product_id":"4-17084"},"product_reference":"4","relates_to_product_reference":"17084"}]},"vulnerabilities":[{"cve":"CVE-2026-0002","product_status":{"known_affected":["4-17084"]}}]}
+-- 2026/msrc_cve-2026-0004.json --
+{"document":{"category":"csaf_vex","csaf_version":"2.0","title":"CVE-2026-0004","tracking":{"id":"msrc_CVE-2026-0004","version":"2"}},"product_tree":{"branches":[{"category":"vendor","name":"Microsoft","branches":[{"category":"product_name","name":"Azure Linux","branches":[{"category":"product_version","name":"4.0","product":{"name":"Azure Linux 4.0","product_id":"22078"}}]},{"category":"product_name","name":"azl4 openssl 1:3.5.4-2.azl4","product":{"name":"azl4 openssl 1:3.5.4-2.azl4","product_id":"7"}}]}],"relationships":[{"category":"default_component_of","full_product_name":{"name":"azl4 openssl 1:3.5.4-2.azl4 as a component of Azure Linux 4.0","product_id":"7-22078"},"product_reference":"7","relates_to_product_reference":"22078"}]},"vulnerabilities":[{"cve":"CVE-2026-0004","product_status":{"known_affected":["7-22078"]}}]}
+-- 2026/msrc_cve-2026-0005.json --
+{"document":{"category":"csaf_vex","csaf_version":"2.0","title":"CVE-2026-0005","tracking":{"id":"msrc_CVE-2026-0005","version":"1"}},"product_tree":{"branches":[{"category":"vendor","name":"Microsoft","branches":[{"category":"product_name","name":"Azure Linux","branches":[{"category":"product_version","name":"4.0","product":{"name":"Azure Linux 4.0","product_id":"22078"}}]},{"category":"product_name","name":"azl4 curl 0:8.17.0-3.azl4","product":{"name":"azl4 curl 0:8.17.0-3.azl4","product_id":"5"}}]}],"relationships":[{"category":"default_component_of","full_product_name":{"name":"azl4 curl 0:8.17.0-3.azl4 as a component of Azure Linux 4.0","product_id":"5-22078"},"product_reference":"5","relates_to_product_reference":"22078"}]},"vulnerabilities":[{"cve":"CVE-2026-0005","product_status":{"known_not_affected":["5-22078"]}}]}
